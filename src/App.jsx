@@ -1,122 +1,79 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { EngineMetricsBar } from './components/EngineMetricsBar.jsx';
+import { SstableLevelsBoard } from './components/SstableLevelsBoard.jsx';
+import { WriteAndProbeDeck } from './components/WriteAndProbeDeck.jsx';
+import {
+  createInitialLsmState,
+  flushMemtableToL0,
+  putOrDeleteKey,
+  runLeveledCompaction,
+  tracePointLookup,
+} from './engine/lsmEngine.js';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [lsmState, setLsmState] = useState(() => createInitialLsmState());
+  const [lookupResult, setLookupResult] = useState(() =>
+    tracePointLookup(createInitialLsmState(), 'user:1042')
+  );
+
+  const handlePut = (key, value) => {
+    setLsmState((prev) => putOrDeleteKey(prev, { key, value, tombstone: false }));
+  };
+
+  const handleDelete = (key) => {
+    setLsmState((prev) => putOrDeleteKey(prev, { key, value: '', tombstone: true }));
+  };
+
+  const handleFlush = () => {
+    setLsmState((prev) => flushMemtableToL0(prev));
+  };
+
+  const handleCompactL0 = () => {
+    setLsmState((prev) => runLeveledCompaction(prev, 0));
+  };
+
+  const handleCompactL1 = () => {
+    setLsmState((prev) => runLeveledCompaction(prev, 1));
+  };
+
+  const handleLookup = (key) => {
+    setLookupResult(tracePointLookup(lsmState, key));
+  };
+
+  const handleReset = () => {
+    const fresh = createInitialLsmState();
+    setLsmState(fresh);
+    setLookupResult(tracePointLookup(fresh, 'user:1042'));
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen bg-[#0d0b0a] text-stone-100">
+      <EngineMetricsBar
+        state={lsmState}
+        onCompactL0={handleCompactL0}
+        onCompactL1={handleCompactL1}
+        onReset={handleReset}
+      />
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <main className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-6 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <WriteAndProbeDeck
+            memtable={lsmState.memtable}
+            capacity={lsmState.memtableCapacity}
+            onPut={handlePut}
+            onDelete={handleDelete}
+            onFlush={handleFlush}
+            lookupResult={lookupResult}
+            onLookup={handleLookup}
+          />
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+        <div className="lg:col-span-7">
+          <SstableLevelsBoard
+            levels={lsmState.levels}
+            compactionLog={lsmState.compactionLog}
+          />
         </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </main>
+    </div>
+  );
 }
-
-export default App
