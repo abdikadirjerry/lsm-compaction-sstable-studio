@@ -34,6 +34,34 @@ export function WriteAndProbeDeck({
         </p>
       </div>
 
+      {/* Quick Presets */}
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => onPut('user:1042', 'plan=enterprise')}
+          className="rounded border border-stone-700 bg-[#0d0b0a] px-2.5 py-1 font-mono text-[11px] text-orange-300 hover:border-orange-400"
+        >
+          Overwrite user:1042
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete('user:1042')}
+          className="rounded border border-stone-700 bg-[#0d0b0a] px-2.5 py-1 font-mono text-[11px] text-rose-300 hover:border-rose-400"
+        >
+          Tombstone user:1042
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setProbeKey('missing:9999');
+            onLookup('missing:9999');
+          }}
+          className="rounded border border-stone-700 bg-[#0d0b0a] px-2.5 py-1 font-mono text-[11px] text-emerald-300 hover:border-emerald-400"
+        >
+          Probe Missing Key
+        </button>
+      </div>
+
       {/* Write / Tombstone Form */}
       <form onSubmit={handleWriteSubmit} className="space-y-2.5 rounded-lg border border-stone-800 bg-[#0d0b0a] p-3.5">
         <div className="font-mono text-[11px] font-bold text-orange-400 uppercase">
